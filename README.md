@@ -25,8 +25,15 @@ cp terraform.tfvars.example terraform.tfvars   # optional, edit as needed
 terraform init
 terraform apply
 
-# 3. Test
-curl "$(terraform output -raw api_url)/health"
+# 3. Test (requests must be signed with your AWS credentials; plain curl gets 403)
+eval "$(aws configure export-credentials --profile ka-dev --format env)"
+curl --aws-sigv4 "aws:amz:us-east-1:execute-api" \
+  --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
+  -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
+  "$(terraform output -raw api_url)health"
 ```
+
+The API uses IAM authorization: only IAM identities in the account with
+`execute-api:Invoke` permission can call it.
 
 Re-run step 1 before `terraform apply` whenever the code or dependencies change.
