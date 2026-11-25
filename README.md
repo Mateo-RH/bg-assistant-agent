@@ -8,3 +8,25 @@ FastAPI service.
 uv run fastapi dev app/main.py
 # http://127.0.0.1:8000/health
 ```
+
+## Deploy to AWS Lambda
+
+The app runs on Lambda via [Mangum](https://mangum.fastapiexpert.com/) (`app.main.handler`)
+behind an API Gateway HTTP API. Infrastructure lives in `terraform/`.
+
+```sh
+# 1. Build the package (Linux wheels, arm64 by default; LAMBDA_ARCH=x86_64 to change)
+./scripts/build_lambda.sh
+
+# 2. Deploy to the ka-dev account in eu-north-1 (see terraform/variables.tf)
+aws sso login --profile ka-dev
+cd terraform
+cp terraform.tfvars.example terraform.tfvars   # optional, edit as needed
+terraform init
+terraform apply
+
+# 3. Test
+curl "$(terraform output -raw api_url)/health"
+```
+
+Re-run step 1 before `terraform apply` whenever the code or dependencies change.
