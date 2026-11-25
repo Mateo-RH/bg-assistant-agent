@@ -15,3 +15,6 @@ terraform/*.tfstate
 terraform/*.tfstate.*
 terraform/*.tfvars
 !terraform/*.tfvars.example
+
+# Local environment
+.env

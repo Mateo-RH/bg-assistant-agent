@@ -16,7 +16,7 @@ terraform {
   # backend "s3" {
   #   bucket       = "my-terraform-state"
   #   key          = "bg-agent/terraform.tfstate"
-  #   region       = "eu-north-1"
+  #   region       = "us-east-1"
   #   use_lockfile = true
   # }
 }

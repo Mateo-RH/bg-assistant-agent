@@ -18,15 +18,16 @@ behind an API Gateway HTTP API. Infrastructure lives in `terraform/`.
 # 1. Build the package (Linux wheels, arm64 by default; LAMBDA_ARCH=x86_64 to change)
 ./scripts/build_lambda.sh
 
-# 2. Deploy to the ka-dev account in eu-north-1 (see terraform/variables.tf)
+# 2. Deploy to the ka-dev account in us-east-1 (see terraform/variables.tf)
 aws sso login --profile ka-dev
 cd terraform
-cp terraform.tfvars.example terraform.tfvars   # optional, edit as needed
+# optional: override defaults from variables.tf in terraform.tfvars (git-ignored)
 terraform init
 terraform apply
 
 # 3. Test (requests must be signed with your AWS credentials; plain curl gets 403)
 eval "$(aws configure export-credentials --profile ka-dev --format env)"
+#    (the signing region must match var.aws_region)
 curl --aws-sigv4 "aws:amz:us-east-1:execute-api" \
   --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
   -H "x-amz-security-token: $AWS_SESSION_TOKEN" \

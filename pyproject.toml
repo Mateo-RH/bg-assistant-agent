@@ -6,6 +6,7 @@ readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.165.0",
+    "langchain-aws>=1.10.0",
     "mangum>=0.22.0",
 ]
 
@@ -13,3 +14,7 @@ dependencies = [
 dev = [
     "fastapi[standard]>=0.165.0",
 ]
+
+[tool.pyright]
+venvPath = "."
+venv = ".venv"
