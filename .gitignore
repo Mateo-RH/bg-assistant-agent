@@ -8,13 +8,3 @@ wheels/
 
 # Virtual environments
 .venv
-
-# Lambda build
-build/
-
-# Terraform
-.terraform/
-*.tfstate
-*.tfstate.*
-*.tfvars
-!*.tfvars.example
