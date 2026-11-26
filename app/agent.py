@@ -3,6 +3,7 @@ import os
 from dotenv import load_dotenv
 from langchain.agents import create_agent
 from langchain_anthropic import ChatAnthropic
+from langchain_tavily import TavilySearch
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 
@@ -28,11 +29,13 @@ def _make_checkpointer() -> BaseCheckpointSaver:
         consistent_read=True,
     )
 
-
 # Built at import time so warm Lambda invocations reuse the model and boto3 clients.
+# TavilySearch reads TAVILY_API_KEY and fails here (at cold start) if it's missing.
 agent = create_agent(
     model=ChatAnthropic(model="claude-haiku-5-5"),
     checkpointer=_make_checkpointer(),
+    # "basic" depth keeps search latency low: API Gateway cuts requests off at 30s.
+    tools=[TavilySearch(max_results=5, search_depth="basic")],
 )
 
 

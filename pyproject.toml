@@ -8,6 +8,7 @@ dependencies = [
     "fastapi>=0.165.0",
     "langchain>=1.5.2",
     "langchain-anthropic>=1.7.13",
+    "langchain-tavily>=0.2.18",
     "langgraph-checkpoint-aws>=1.3.0",
     "mangum>=0.22.0",
     "python-dotenv>=1.2.4",

@@ -4,11 +4,14 @@ FastAPI service.
 
 ## Local development
 
-The `/ask` endpoint calls Claude through the Anthropic API. Put your key in a
-git-ignored `.env` file at the repo root:
+The `/ask` endpoint calls Claude through the Anthropic API, and the agent's web
+search tool calls Tavily. Put both keys in a git-ignored `.env` file at the repo root:
 
 ```sh
-echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+cat > .env <<'EOF'
+ANTHROPIC_API_KEY=sk-ant-...
+TAVILY_API_KEY=tvly-...
+EOF
 ```
 
 ```sh
@@ -71,8 +74,9 @@ behind an API Gateway HTTP API. Infrastructure lives in `terraform/`.
 aws sso login --profile ka-dev
 cd terraform
 # optional: override defaults from variables.tf in terraform.tfvars (git-ignored)
-# required: the Anthropic API key, via terraform.tfvars or the environment
+# required: the Anthropic and Tavily API keys, via terraform.tfvars or the environment
 export TF_VAR_anthropic_api_key=sk-ant-...
+export TF_VAR_tavily_api_key=tvly-...
 terraform init
 terraform apply
 

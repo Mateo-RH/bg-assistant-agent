@@ -97,6 +97,7 @@ resource "aws_lambda_function" "api" {
   environment {
     variables = merge(var.environment, {
       ANTHROPIC_API_KEY  = var.anthropic_api_key
+      TAVILY_API_KEY     = var.tavily_api_key
       CONVERSATION_TABLE = aws_dynamodb_table.conversations.name
     })
   }

@@ -56,3 +56,9 @@ variable "anthropic_api_key" {
   type        = string
   sensitive   = true
 }
+
+variable "tavily_api_key" {
+  description = "Tavily API key for the web search tool, exposed to the Lambda as TAVILY_API_KEY. Set it in terraform.tfvars or via TF_VAR_tavily_api_key."
+  type        = string
+  sensitive   = true
+}
