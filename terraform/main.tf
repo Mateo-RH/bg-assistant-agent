@@ -30,6 +30,50 @@ resource "aws_iam_role_policy_attachment" "basic_execution" {
   policy_arn = "arn:aws:iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
 }
 
+# --- Conversation memory (LangGraph DynamoDBSaver) --------------------------
+
+# Key schema and TTL attribute are fixed by langgraph-checkpoint-aws.
+resource "aws_dynamodb_table" "conversations" {
+  name         = "${var.project_name}-conversations"
+  billing_mode = "PAY_PER_REQUEST"
+  hash_key     = "PK"
+  range_key    = "SK"
+
+  attribute {
+    name = "PK"
+    type = "S"
+  }
+
+  attribute {
+    name = "SK"
+    type = "S"
+  }
+
+  ttl {
+    attribute_name = "ttl"
+    enabled        = true
+  }
+}
+
+data "aws_iam_policy_document" "conversations" {
+  statement {
+    actions = [
+      "dynamodb:GetItem",
+      "dynamodb:PutItem",
+      "dynamodb:Query",
+      "dynamodb:BatchGetItem",
+      "dynamodb:BatchWriteItem",
+    ]
+    resources = [aws_dynamodb_table.conversations.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "conversations" {
+  name   = "conversations-dynamodb"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.conversations.json
+}
+
 # --- Logs -------------------------------------------------------------------
 
 resource "aws_cloudwatch_log_group" "lambda" {
@@ -52,12 +96,14 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = merge(var.environment, {
-      ANTHROPIC_API_KEY = var.anthropic_api_key
+      ANTHROPIC_API_KEY  = var.anthropic_api_key
+      CONVERSATION_TABLE = aws_dynamodb_table.conversations.name
     })
   }
 
   depends_on = [
     aws_iam_role_policy_attachment.basic_execution,
+    aws_iam_role_policy.conversations,
     aws_cloudwatch_log_group.lambda,
   ]
 }
