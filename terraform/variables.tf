@@ -50,3 +50,9 @@ variable "environment" {
   type        = map(string)
   default     = {}
 }
+
+variable "anthropic_api_key" {
+  description = "Anthropic API key, exposed to the Lambda as ANTHROPIC_API_KEY. Set it in terraform.tfvars or via TF_VAR_anthropic_api_key."
+  type        = string
+  sensitive   = true
+}

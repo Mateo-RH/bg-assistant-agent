@@ -4,6 +4,13 @@ FastAPI service.
 
 ## Local development
 
+The `/ask` endpoint calls Claude through the Anthropic API. Put your key in a
+git-ignored `.env` file at the repo root:
+
+```sh
+echo 'ANTHROPIC_API_KEY=sk-ant-...' > .env
+```
+
 ```sh
 uv run fastapi dev app/main.py
 # http://127.0.0.1:8000/health
@@ -22,6 +29,8 @@ behind an API Gateway HTTP API. Infrastructure lives in `terraform/`.
 aws sso login --profile ka-dev
 cd terraform
 # optional: override defaults from variables.tf in terraform.tfvars (git-ignored)
+# required: the Anthropic API key, via terraform.tfvars or the environment
+export TF_VAR_anthropic_api_key=sk-ant-...
 terraform init
 terraform apply
 

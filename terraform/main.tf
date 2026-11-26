@@ -51,7 +51,9 @@ resource "aws_lambda_function" "api" {
   source_code_hash = data.archive_file.lambda.output_base64sha256
 
   environment {
-    variables = var.environment
+    variables = merge(var.environment, {
+      ANTHROPIC_API_KEY = var.anthropic_api_key
+    })
   }
 
   depends_on = [
