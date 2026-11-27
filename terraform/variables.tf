@@ -45,6 +45,12 @@ variable "log_retention_days" {
   default     = 14
 }
 
+variable "conversation_ttl_days" {
+  description = "Days before a conversation expires in DynamoDB."
+  type        = number
+  default     = 30
+}
+
 variable "environment" {
   description = "Environment variables passed to the Lambda function."
   type        = map(string)

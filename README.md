@@ -19,6 +19,19 @@ uv run fastapi dev app/main.py
 # http://127.0.0.1:8000/health
 ```
 
+### Manuals library
+
+The agent's `list_manuals` / `get_manual` tools read rulebooks from the manuals
+S3 bucket. Without `MANUALS_BUCKET` they report an empty library and the agent
+falls back to web search. To use the deployed bucket locally (with `AWS_PROFILE`
+set to a profile that can read it):
+
+```sh
+echo "MANUALS_BUCKET=$(cd terraform && terraform output -raw manuals_bucket)" >> .env
+```
+
+Add a manual with `scripts/upload_manual.py` (see its `--help`).
+
 ### Conversation memory
 
 `/ask` takes a `conversation_id`; requests with the same `conversation_id`

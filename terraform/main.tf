@@ -78,7 +78,7 @@ resource "aws_iam_role_policy" "conversations" {
 
 data "aws_caller_identity" "current" {}
 
-# Layout: one prefix per game, e.g. root/root-base-rules.pdf.
+# Written by scripts/upload_manual.py: manuals/index.json, manuals/<slug>.md, manuals/<slug>.pdf.
 resource "aws_s3_bucket" "manuals" {
   # Bucket names are global, so the account ID keeps this one unique.
   bucket = "${var.project_name}-manuals-${data.aws_caller_identity.current.account_id}"
@@ -92,6 +92,28 @@ resource "aws_s3_bucket_public_access_block" "manuals" {
   block_public_policy     = true
   ignore_public_acls      = true
   restrict_public_buckets = true
+}
+
+# The agent's list_manuals / get_manual tools only read the index and Markdown files.
+data "aws_iam_policy_document" "manuals" {
+  statement {
+    actions = ["s3:GetObject"]
+    resources = [
+      "${aws_s3_bucket.manuals.arn}/manuals/index.json",
+      "${aws_s3_bucket.manuals.arn}/manuals/*.md",
+    ]
+  }
+  # Without ListBucket, a missing index.json returns AccessDenied instead of NoSuchKey.
+  statement {
+    actions   = ["s3:ListBucket"]
+    resources = [aws_s3_bucket.manuals.arn]
+  }
+}
+
+resource "aws_iam_role_policy" "manuals" {
+  name   = "manuals-s3-read"
+  role   = aws_iam_role.lambda.id
+  policy = data.aws_iam_policy_document.manuals.json
 }
 
 # --- Logs -------------------------------------------------------------------
@@ -116,15 +138,18 @@ resource "aws_lambda_function" "api" {
 
   environment {
     variables = merge(var.environment, {
-      ANTHROPIC_API_KEY  = var.anthropic_api_key
-      TAVILY_API_KEY     = var.tavily_api_key
-      CONVERSATION_TABLE = aws_dynamodb_table.conversations.name
+      ANTHROPIC_API_KEY     = var.anthropic_api_key
+      TAVILY_API_KEY        = var.tavily_api_key
+      CONVERSATION_TABLE    = aws_dynamodb_table.conversations.name
+      CONVERSATION_TTL_DAYS = tostring(var.conversation_ttl_days)
+      MANUALS_BUCKET        = aws_s3_bucket.manuals.bucket
     })
   }
 
   depends_on = [
     aws_iam_role_policy_attachment.basic_execution,
     aws_iam_role_policy.conversations,
+    aws_iam_role_policy.manuals,
     aws_cloudwatch_log_group.lambda,
   ]
 }
