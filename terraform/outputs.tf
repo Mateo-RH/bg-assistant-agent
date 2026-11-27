@@ -8,6 +8,11 @@ output "conversation_table" {
   value       = aws_dynamodb_table.conversations.name
 }
 
+output "manuals_bucket" {
+  description = "S3 bucket holding the game manuals."
+  value       = aws_s3_bucket.manuals.bucket
+}
+
 output "function_name" {
   description = "Lambda function name."
   value       = aws_lambda_function.api.function_name

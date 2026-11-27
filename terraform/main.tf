@@ -74,6 +74,26 @@ resource "aws_iam_role_policy" "conversations" {
   policy = data.aws_iam_policy_document.conversations.json
 }
 
+# --- Manuals -----------------------------------------------------------------
+
+data "aws_caller_identity" "current" {}
+
+# Layout: one prefix per game, e.g. root/root-base-rules.pdf.
+resource "aws_s3_bucket" "manuals" {
+  # Bucket names are global, so the account ID keeps this one unique.
+  bucket = "${var.project_name}-manuals-${data.aws_caller_identity.current.account_id}"
+}
+
+# New buckets already block public access by default; this makes it explicit
+# and stops it from being turned off by accident.
+resource "aws_s3_bucket_public_access_block" "manuals" {
+  bucket                  = aws_s3_bucket.manuals.id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
 # --- Logs -------------------------------------------------------------------
 
 resource "aws_cloudwatch_log_group" "lambda" {

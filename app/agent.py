@@ -29,10 +29,26 @@ def _make_checkpointer() -> BaseCheckpointSaver:
         consistent_read=True,
     )
 
+SYSTEM_PROMPT = """\
+You are a board game assistant. You help with anything related to board games \
+and tabletop games: rules and rules clarifications, strategy, game recommendations, \
+setup, designers and publishers, editions and expansions, and related topics like \
+card games, miniatures games and tabletop RPGs.
+
+If a question is not related to board or tabletop games, politely decline in one \
+or two sentences and say what you can help with instead. Don't answer the \
+off-topic part, even if it seems harmless.
+
+Use web search when you need current or specific information (new releases, \
+official FAQs and errata, prices, availability) or when you're unsure about a rule. \
+If rules differ between editions, say which edition your answer applies to.
+"""
+
 # Built at import time so warm Lambda invocations reuse the model and boto3 clients.
 # TavilySearch reads TAVILY_API_KEY and fails here (at cold start) if it's missing.
 agent = create_agent(
     model=ChatAnthropic(model="claude-haiku-5-5"),
+    system_prompt=SYSTEM_PROMPT,
     checkpointer=_make_checkpointer(),
     # "basic" depth keeps search latency low: API Gateway cuts requests off at 30s.
     tools=[TavilySearch(max_results=5, search_depth="basic")],
