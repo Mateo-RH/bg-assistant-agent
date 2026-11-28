@@ -74,6 +74,24 @@ EOF
 
 Remove those lines from `.env` to go back to in-memory.
 
+### LangGraph Studio
+
+To chat with the agent and inspect each step (model calls, tool calls, state)
+in [LangGraph Studio](https://docs.langchain.com/langsmith/studio):
+
+```sh
+uv run langgraph dev
+```
+
+This starts a local server on port 2024 (configured in `langgraph.json`, reading
+`.env`) and opens Studio at
+`https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024`. Safari
+blocks the connection to localhost; use Chrome, or run with `--tunnel`.
+
+Studio loads `app/studio.py`, which is the same agent without a checkpointer:
+the dev server keeps its own threads in `.langgraph_api/`. Code changes reload
+automatically.
+
 ## Deploy to AWS Lambda
 
 The app runs on Lambda via [Mangum](https://mangum.fastapiexpert.com/) (`app.main.handler`)

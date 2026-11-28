@@ -6,6 +6,7 @@ from langchain_anthropic import ChatAnthropic
 from langchain_tavily import TavilySearch
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
+from langchain_core.tracers.langchain import wait_for_all_tracers
 
 from app.manuals import get_manual, list_manuals
 
@@ -52,20 +53,29 @@ FAQs and errata, prices, availability). If rules differ between editions, say \
 which edition your answer applies to.
 """
 
+def build_agent(checkpointer: BaseCheckpointSaver | None = None):
+    """The agent graph. Studio (app/studio.py) builds it without a checkpointer,
+    because the LangGraph dev server supplies its own persistence."""
+    return create_agent(
+        model=ChatAnthropic(model="claude-haiku-5-5"),
+        system_prompt=SYSTEM_PROMPT,
+        checkpointer=checkpointer,
+        # "basic" depth keeps search latency low: API Gateway cuts requests off at 30s.
+        tools=[list_manuals, get_manual, TavilySearch(max_results=5, search_depth="basic")],
+    )
+
+
 # Built at import time so warm Lambda invocations reuse the model and boto3 clients.
 # TavilySearch reads TAVILY_API_KEY and fails here (at cold start) if it's missing.
-agent = create_agent(
-    model=ChatAnthropic(model="claude-haiku-5-5"),
-    system_prompt=SYSTEM_PROMPT,
-    checkpointer=_make_checkpointer(),
-    # "basic" depth keeps search latency low: API Gateway cuts requests off at 30s.
-    tools=[list_manuals, get_manual, TavilySearch(max_results=5, search_depth="basic")],
-)
+agent = build_agent(_make_checkpointer())
 
 
 def ask_question(question: str, conversation_id: str) -> str:
-    result = agent.invoke(
-        {"messages": [{"role": "user", "content": question}]},
-        config={"configurable": {"thread_id": conversation_id}},
-    )
-    return result["messages"][-1].text
+    try:
+        result = agent.invoke(
+            {"messages": [{"role": "user", "content": question}]},
+            config={"configurable": {"thread_id": conversation_id}},
+        )
+        return result["messages"][-1].text
+    finally:
+        wait_for_all_tracers()

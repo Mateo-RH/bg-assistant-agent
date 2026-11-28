@@ -17,6 +17,7 @@ dependencies = [
 [dependency-groups]
 dev = [
     "fastapi[standard]>=0.165.0",
+    "langgraph-cli[inmem]>=0.4.44",
     "pymupdf4llm>=2.2",
 ]
 
