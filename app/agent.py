@@ -14,6 +14,7 @@ from functools import cache
 import boto3
 from botocore.exceptions import BotoCoreError, ClientError
 from langchain.agents import create_agent
+from langchain.agents.middleware import ModelCallLimitMiddleware, ToolCallLimitMiddleware
 from langchain_anthropic import ChatAnthropic
 from langchain_core.tools import tool
 from langchain_tavily import TavilySearch
@@ -180,9 +181,18 @@ def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStat
     the environment; TavilySearch fails here if its key is missing.
     """
     return create_agent(
-        model=ChatAnthropic(model="claude-haiku-5-5"),
+        model=ChatAnthropic(
+            model="claude-haiku-5-5",
+            max_tokens=2048,
+            timeout=25,
+        ),
         system_prompt=SYSTEM_PROMPT,
         checkpointer=checkpointer,
         # "basic" depth keeps search latency low: API Gateway cuts requests off at 30s.
         tools=[list_manuals, get_manual, TavilySearch(max_results=5, search_depth="basic")],
+        # Run limits only (no thread limits): conversations can last for weeks.
+        middleware=[
+            ToolCallLimitMiddleware(run_limit=5, exit_behavior="continue"),
+            ModelCallLimitMiddleware(run_limit=8, exit_behavior="error"),
+        ],
     )

@@ -15,9 +15,9 @@ tavily_api_key    = "tvly-..."
 # log_retention_days    = 14
 # conversation_ttl_days = 30
 
-# Extra Lambda environment variables, e.g. LangSmith tracing
+# LangSmith tracing (or set TF_VAR_langsmith_api_key instead of the key)
+# langsmith_api_key = "lsv2_..."
 # environment = {
 #   LANGSMITH_TRACING = "true"
-#   LANGSMITH_API_KEY = "lsv2_..."
 #   LANGSMITH_PROJECT = "bg-assistant-agent"
 # }

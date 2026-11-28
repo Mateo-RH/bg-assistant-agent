@@ -1,5 +1,8 @@
 locals {
   build_dir = "${path.module}/../build/lambda"
+
+  # Only set LANGSMITH_API_KEY when a key is given (tracing stays off otherwise).
+  langsmith_env = var.langsmith_api_key == null ? {} : { LANGSMITH_API_KEY = var.langsmith_api_key }
 }
 
 data "archive_file" "lambda" {
@@ -138,7 +141,7 @@ resource "aws_lambda_function" "api" {
   source_code_hash = data.archive_file.lambda.output_base64sha256
 
   environment {
-    variables = merge(var.environment, {
+    variables = merge(var.environment, local.langsmith_env, {
       ANTHROPIC_API_KEY     = var.anthropic_api_key
       TAVILY_API_KEY        = var.tavily_api_key
       CONVERSATION_TABLE    = aws_dynamodb_table.conversations.name

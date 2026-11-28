@@ -113,8 +113,9 @@ To record every agent run (model calls, tool calls, latency) in LangSmith, set
 `LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` (optionally `LANGSMITH_PROJECT`):
 
 - **Locally:** in `.env` (see `.env.example`).
-- **On Lambda:** through Terraform's `environment` variable (see
-  `terraform/terraform.tfvars.example`).
+- **On Lambda:** the key through Terraform's sensitive `langsmith_api_key`
+  variable, and `LANGSMITH_TRACING` / `LANGSMITH_PROJECT` through its
+  `environment` variable (see `terraform/terraform.tfvars.example`).
 
 Tracing is off when these aren't set.
 

@@ -54,7 +54,7 @@ variable "conversation_ttl_days" {
 }
 
 variable "environment" {
-  description = "Extra environment variables for the Lambda (e.g. LANGSMITH_*). Keys that Terraform sets itself (API keys, CONVERSATION_*, MANUALS_BUCKET) override these."
+  description = "Extra (non-secret) environment variables for the Lambda, e.g. LANGSMITH_TRACING. Keys that Terraform sets itself (API keys, CONVERSATION_*, MANUALS_BUCKET) override these. Values are shown in plan output: put secrets in their own sensitive variables."
   type        = map(string)
   default     = {}
 }
@@ -68,5 +68,12 @@ variable "anthropic_api_key" {
 variable "tavily_api_key" {
   description = "Tavily API key for the web search tool, exposed to the Lambda as TAVILY_API_KEY. Set it in terraform.tfvars or via TF_VAR_tavily_api_key."
   type        = string
+  sensitive   = true
+}
+
+variable "langsmith_api_key" {
+  description = "LangSmith API key, exposed to the Lambda as LANGSMITH_API_KEY when set. Tracing also needs LANGSMITH_TRACING = \"true\" in var.environment. Set it in terraform.tfvars or via TF_VAR_langsmith_api_key."
+  type        = string
+  default     = null
   sensitive   = true
 }

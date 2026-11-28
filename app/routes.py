@@ -4,6 +4,7 @@ Interactive API docs are served at /docs.
 """
 
 from fastapi import APIRouter, Request
+from langchain.agents.middleware.model_call_limit import ModelCallLimitExceededError
 from langchain_core.tracers.langchain import wait_for_all_tracers
 from pydantic import BaseModel, Field
 
@@ -18,7 +19,11 @@ def health() -> dict[str, str]:
 
 
 class AskRequest(BaseModel):
-    question: str = Field(description="The user's message to the agent.")
+    question: str = Field(
+        min_length=1,
+        max_length=4000,
+        description="The user's message to the agent.",
+    )
     conversation_id: str = Field(
         min_length=1,
         max_length=256,
@@ -43,6 +48,13 @@ def ask(body: AskRequest, request: Request) -> AskResponse:
             config={"configurable": {"thread_id": body.conversation_id}},
         )
         return AskResponse(answer=result["messages"][-1].text)
+    except ModelCallLimitExceededError:
+        # The agent hit its model call limit (app/agent.py). Its partial work is already
+        # checkpointed, and the conversation can continue normally.
+        return AskResponse(
+            answer="Sorry, I couldn't finish working out an answer to that one. "
+            "Could you try asking it more specifically, or split it into smaller questions?"
+        )
     finally:
         # LangSmith traces (when LANGSMITH_TRACING is on) are sent from a background
         # thread. Lambda freezes the process as soon as the response is returned, so
