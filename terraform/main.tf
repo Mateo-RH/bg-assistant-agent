@@ -129,7 +129,7 @@ resource "aws_lambda_function" "api" {
   function_name    = var.project_name
   role             = aws_iam_role.lambda.arn
   runtime          = "python3.11"
-  handler          = "app.main.handler"
+  handler          = "app.lambda_handler.handler"
   architectures    = [var.architecture]
   memory_size      = var.memory_size
   timeout          = var.timeout

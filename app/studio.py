@@ -1,6 +1,7 @@
-"""Entry point for LangGraph Studio (`langgraph dev`, see langgraph.json).
+"""LangGraph Studio entry point (`uv run langgraph dev`, see langgraph.json).
 
-The dev server handles threads and persistence itself, so the graph has no checkpointer.
+The dev server loads .env itself (langgraph.json "env") and handles threads and
+persistence, so the graph has no checkpointer.
 """
 
 from app.agent import build_agent
