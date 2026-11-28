@@ -11,6 +11,8 @@ variable "aws_profile" {
 }
 
 variable "project_name" {
+  # Kept as "bg-agent" after the repo rename: changing it replaces the deployed resources,
+  # including the manuals bucket and conversations table (their data is not migrated).
   description = "Name used for the Lambda function and related resources."
   type        = string
   default     = "bg-agent"
@@ -34,7 +36,7 @@ variable "memory_size" {
 }
 
 variable "timeout" {
-  description = "Lambda timeout in seconds."
+  description = "Lambda timeout in seconds. Values above 30 don't help /ask: API Gateway HTTP APIs end requests after 30s."
   type        = number
   default     = 30
 }
@@ -52,7 +54,7 @@ variable "conversation_ttl_days" {
 }
 
 variable "environment" {
-  description = "Environment variables passed to the Lambda function."
+  description = "Extra environment variables for the Lambda (e.g. LANGSMITH_*). Keys that Terraform sets itself (API keys, CONVERSATION_*, MANUALS_BUCKET) override these."
   type        = map(string)
   default     = {}
 }

@@ -7,7 +7,13 @@ drops running page headers/footers. --no-layout falls back to font-size heuristi
 Writes to the bucket:
     manuals/<slug>.md      extracted Markdown, with <!-- page N --> markers
     manuals/<slug>.pdf     original PDF, so manuals can be re-extracted later
-    manuals/index.json     {slug: {game, pages, ...}} for every manual
+    manuals/index.json     one entry per manual, keyed by slug:
+        {"<slug>": {"game": "Root", "pages": 24, "chars": 81234,
+                    "source": "rules.pdf", "uploaded_at": "2026-01-31T12:00:00+00:00"}}
+
+The agent (app/agent.py) reads index.json and the .md files. It looks manuals
+up by slug or by slugified `game`, and uses `uploaded_at` to invalidate its
+cache, so re-uploading a manual is picked up within a few minutes.
 
 Usage:
     uv run scripts/upload_manual.py rules.pdf --game "Root" \\
@@ -28,6 +34,7 @@ from pathlib import Path
 import pymupdf
 import pymupdf4llm
 
+# Keep in sync with MANUALS_PREFIX in app/agent.py and the IAM policy in terraform/main.tf.
 PREFIX = "manuals/"
 INDEX_KEY = f"{PREFIX}index.json"
 # Pages with less extracted text than this are probably scanned images (no OCR here).
@@ -35,6 +42,7 @@ MIN_PAGE_CHARS = 50
 
 
 def slugify(text: str) -> str:
+    # Must match _slugify() in app/agent.py, which uses it to look manuals up by name.
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
@@ -45,6 +53,7 @@ def clean(text: str) -> str:
 
 
 def pdf_to_markdown(pdf_path: Path, game: str, layout: bool) -> tuple[str, int]:
+    """Return (markdown, page_count): YAML front matter, then each page after a <!-- page N --> marker."""
     pymupdf4llm.use_layout(layout)
     options = {"header": False, "footer": False, "use_ocr": False} if layout else {}
     with pymupdf.open(pdf_path) as doc:

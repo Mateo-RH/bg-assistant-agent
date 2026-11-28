@@ -1,0 +1,23 @@
+# Copy to terraform.tfvars (git-ignored) and fill in.
+# Defaults and descriptions for every variable are in variables.tf.
+
+# Required (or set TF_VAR_anthropic_api_key / TF_VAR_tavily_api_key instead)
+anthropic_api_key = "sk-ant-..."
+tavily_api_key    = "tvly-..."
+
+# Optional overrides
+# aws_region            = "us-east-1"
+# aws_profile           = "ka-dev"
+# project_name          = "bg-agent"
+# architecture          = "arm64"   # must match LAMBDA_ARCH in scripts/build_lambda.sh
+# memory_size           = 512
+# timeout               = 30
+# log_retention_days    = 14
+# conversation_ttl_days = 30
+
+# Extra Lambda environment variables, e.g. LangSmith tracing
+# environment = {
+#   LANGSMITH_TRACING = "true"
+#   LANGSMITH_API_KEY = "lsv2_..."
+#   LANGSMITH_PROJECT = "bg-assistant-agent"
+# }

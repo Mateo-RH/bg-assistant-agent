@@ -44,10 +44,11 @@ which edition your answer applies to.
 # --- Manuals library ----------------------------------------------------------
 # Tools over the board game manuals that scripts/upload_manual.py puts in S3.
 #
-# Bucket layout:
-#     manuals/index.json     {slug: {game, pages, uploaded_at, ...}}
-#     manuals/<slug>.md      one rulebook as Markdown, with <!-- page N --> markers
+# Bucket layout and index schema: see the docstring of scripts/upload_manual.py.
+# This module only reads manuals/index.json and manuals/<slug>.md; it relies on
+# each index entry's `game` (for lookup by name) and `uploaded_at` (cache key).
 
+# Keep in sync with PREFIX in scripts/upload_manual.py and the IAM policy in terraform/main.tf.
 MANUALS_PREFIX = "manuals/"
 # How long a warm Lambda trusts its cached index before re-reading it from S3,
 # so newly uploaded manuals show up without a redeploy.
@@ -59,6 +60,7 @@ MANUALS_UNAVAILABLE = "The manuals library is unavailable right now. Use web sea
 _index: dict[str, dict] = {}
 _index_loaded_at = 0.0
 # slug -> (uploaded_at, markdown); re-uploading a manual changes uploaded_at and invalidates it.
+# Unbounded and kept for the life of a warm Lambda: fine for a library of a few dozen manuals.
 _manuals: dict[str, tuple[str, str]] = {}
 
 
@@ -90,6 +92,7 @@ def _load_index() -> dict[str, dict]:
 
 
 def _slugify(text: str) -> str:
+    # Must match slugify() in scripts/upload_manual.py, which names the uploaded files.
     return re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
 
 
@@ -102,11 +105,15 @@ def _catalog(index: dict[str, dict]) -> str:
     return "\n".join(_describe(slug, entry) for slug, entry in sorted(index.items()))
 
 
+# The @tool docstrings below are sent to the model as the tools' descriptions:
+# editing them changes how the agent uses the tools.
+
+
 @tool
 def list_manuals() -> str:
     """List the board games whose official rulebooks are in the manuals library.
 
-    Returns one line per manual: its manual id and game name. Check this
+    Returns one line per manual: its manual id, game name and page count. Check this
     before answering a rules question, and pass the manual id to get_manual.
     """
     if not _bucket():
@@ -166,11 +173,11 @@ def get_manual(game: str) -> str:
 
 
 def build_agent(checkpointer: BaseCheckpointSaver | None = None) -> CompiledStateGraph:
-    """The agent graph. Each entry point supplies its own conversation memory:
-    Lambda a DynamoDB checkpointer, local an in-memory one, and Studio none
-    (the LangGraph dev server handles persistence itself).
+    """Build the agent graph (Claude Haiku with the manuals and web search tools).
 
-    TavilySearch reads TAVILY_API_KEY and fails here if it's missing.
+    `checkpointer` stores conversation memory; each entry point passes its own.
+    ChatAnthropic and TavilySearch read ANTHROPIC_API_KEY and TAVILY_API_KEY from
+    the environment; TavilySearch fails here if its key is missing.
     """
     return create_agent(
         model=ChatAnthropic(model="claude-haiku-5-5"),

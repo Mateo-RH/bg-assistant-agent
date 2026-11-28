@@ -14,6 +14,6 @@ from app.routes import router
 # Before build_agent(), which reads the API keys.
 load_dotenv()
 
-app = FastAPI(title="bg-agent")
+app = FastAPI(title="bg-assistant-agent")
 app.state.agent = build_agent(InMemorySaver())
 app.include_router(router)

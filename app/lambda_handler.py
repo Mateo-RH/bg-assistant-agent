@@ -22,7 +22,7 @@ checkpointer = DynamoDBSaver(
     consistent_read=True,
 )
 
-app = FastAPI(title="bg-agent")
+app = FastAPI(title="bg-assistant-agent")
 # Built at import time (Lambda's init phase), so warm invocations reuse the model
 # and boto3 clients.
 app.state.agent = build_agent(checkpointer)

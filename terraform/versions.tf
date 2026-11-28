@@ -15,7 +15,7 @@ terraform {
   # Uncomment to keep state in S3 instead of locally.
   # backend "s3" {
   #   bucket       = "my-terraform-state"
-  #   key          = "bg-agent/terraform.tfstate"
+  #   key          = "bg-assistant-agent/terraform.tfstate"
   #   region       = "us-east-1"
   #   use_lockfile = true
   # }

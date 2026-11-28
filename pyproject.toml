@@ -1,7 +1,7 @@
 [project]
-name = "bg-agent"
+name = "bg-assistant-agent"
 version = "0.1.0"
-description = "Add your description here"
+description = "Board game assistant agent (Claude + rulebook library + web search) served by FastAPI on AWS Lambda"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

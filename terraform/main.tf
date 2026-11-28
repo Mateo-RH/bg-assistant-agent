@@ -95,6 +95,7 @@ resource "aws_s3_bucket_public_access_block" "manuals" {
 }
 
 # The agent's list_manuals / get_manual tools only read the index and Markdown files.
+# The "manuals/" prefix must match app/agent.py and scripts/upload_manual.py.
 data "aws_iam_policy_document" "manuals" {
   statement {
     actions = ["s3:GetObject"]

@@ -2,7 +2,7 @@
   "$schema": "https://langgra.ph/schema.json",
   "dependencies": ["."],
   "graphs": {
-    "bg-agent": "./app/studio.py:graph"
+    "bg-assistant-agent": "./app/studio.py:graph"
   },
   "env": ".env",
   "python_version": "3.11"
