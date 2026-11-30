@@ -5,9 +5,9 @@ variable "aws_region" {
 }
 
 variable "aws_profile" {
-  description = "AWS CLI profile (from ~/.aws/config) used to deploy."
+  description = "AWS CLI profile (from ~/.aws/config) used to deploy. Null uses the default credential chain (AWS_PROFILE, env vars, etc.)."
   type        = string
-  default     = "ka-dev"
+  default     = null
 }
 
 variable "project_name" {

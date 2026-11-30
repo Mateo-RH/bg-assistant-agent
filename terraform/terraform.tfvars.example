@@ -7,7 +7,7 @@ tavily_api_key    = "tvly-..."
 
 # Optional overrides
 # aws_region            = "us-east-1"
-# aws_profile           = "ka-dev"
+# aws_profile           = "my-profile"
 # project_name          = "bg-agent"
 # architecture          = "arm64"   # must match LAMBDA_ARCH in scripts/build_lambda.sh
 # memory_size           = 512

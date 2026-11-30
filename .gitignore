@@ -21,3 +21,6 @@ terraform/*.tfvars
 
 # LangGraph dev server (Studio) local state
 .langgraph_api/
+
+# macOS
+.DS_Store

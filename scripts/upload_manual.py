@@ -17,7 +17,7 @@ cache, so re-uploading a manual is picked up within a few minutes.
 
 Usage:
     uv run scripts/upload_manual.py rules.pdf --game "Root" \\
-        --bucket my-manuals-bucket --profile ka-dev
+        --bucket my-manuals-bucket --profile my-profile
 
     # Preview the Markdown locally without uploading:
     uv run scripts/upload_manual.py rules.pdf --game "Root" --out-dir ./out
