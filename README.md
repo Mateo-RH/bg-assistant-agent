@@ -1,154 +1,80 @@
-# bg-assistant-agent
+# Board Game Knowledge Agent
 
-A board game assistant: an LLM agent (Claude Haiku, built with LangChain/LangGraph)
-that answers rules, strategy and recommendation questions. For rules it reads
-official rulebooks from an S3 manuals library and cites page numbers; otherwise
-it falls back to web search (Tavily). It refuses off-topic questions and
-remembers each conversation.
+An AI agent designed to assist you during long board game sessions, answering rule-related questions and clarifying
+those complex situations where a bunch of rules interacts and the lack of knowledge (and some greed) makes it
+impossible for the table to come to an agreement.
 
-It's served as a FastAPI app, deployed to AWS Lambda behind an IAM-authorized
-API Gateway.
+Rules documentation is straight from the official rulebook, but in case you're looking for strategy tips,
+tier lists recommendation, or simply rules that aren't clear in the rulebook, the agent fills those gaps
+from web searches instead.
+
+## How it works
+
+![How it works](docs/media/how-it-works.png)
+
+1. A client sends `POST /ask` with a question and a `conversation_id`. API Gateway
+   rejects requests that aren't signed by an authorized IAM identity.
+2. The Lambda loads the conversation's history from DynamoDB and runs the agent.
+3. For a rules question, the agent checks the rulebooks library and, if the game is
+   there, reads its rulebook and answers from it. Otherwise it uses web search.
+4. The updated conversation is saved back to DynamoDB, and the answer is returned.
+
+### Asking for a rule
+
+![Turn 1: Asking for a rule](docs/media/turn1.gif)
+
+### Asking for a suggestion
+
+![Turn 2: Asking for a suggestion](docs/media/turn2.gif)
+
+## Tech stack
+
+| Area           | Tools                                                                              |
+| -------------- | ---------------------------------------------------------------------------------- |
+| AI             | Claude Haiku 5.5, LangChain `create_agent`, LangGraph checkpointers, Tavily search |
+| API            | Python, FastAPI                                                                    |
+| Infrastructure | AWS, Terraform                                                                     |
+| Tooling        | uv, LangGraph Studio, LangSmith, PyMuPDF (`pymupdf4llm`), Claude Code              |
+
+## Agent architecture
+
+Inspired by [Chip Huyen's](https://huyenchip.com/books/) book _AI Engineering_, I built the agent following the layer order she gives in chapter 10. The diagram below shows the final design - although most of the legwork is done by LangChain.
+
+![Agent architecture](docs/media/agent-architecture.png)
+
+> **Q: Where's the prompt caching?**
+>
+> **A:** _It's handled on Anthropic's server side to avoid re-processing prompts that share the same start (system_prompt, user query, data tool usage, etc.) to save costs and reduce latency_.
+
+> **Q: And the rulebooks' cache?**
+>
+> **A:** _It's in memory so warm lambdas that already loaded the rules don't re-fetch them again_.
+
+> **Q: Why not a vector DB for the rulebooks?**
+>
+> **A:** _Most of the rulebooks are relatively small (10-60 pages), which fit easily in Haiku's context; also, the right document is always known in advance and the questions need the whole rulebook, so loading the full Markdown is more accurate and simpler. (The truth is that AWS hasn't approved Bedrock's model access for my account yet :c)_
 
 ## Project layout
 
+The project is meant mainly to experiment and learn AI engineering concepts, so both the structure and infrastructure were kept as simple as possible.
+One agent file for everything related to AI, three entry points, each having to provide their memory storage (no factory), and one routes file for the HTTP API handling.
+
 ```
 app/
-  agent.py           system prompt, manuals tools (list_manuals, get_manual), build_agent()
+  agent.py           system prompt, rulebooks tools, build_agent()
   routes.py          HTTP routes: GET /health, POST /ask
   local.py           entry point: local dev server (in-memory conversations)
   lambda_handler.py  entry point: AWS Lambda (DynamoDB conversations)
   studio.py          entry point: LangGraph Studio
 scripts/
-  build_lambda.sh    builds the Lambda package into build/lambda/
+  build_lambda.sh    builds the Lambda package
   upload_manual.py   converts a PDF rulebook to Markdown and uploads it to S3
-terraform/           Lambda, API Gateway, DynamoDB table, manuals bucket, IAM
-langgraph.json       LangGraph dev server (Studio) config
+terraform/           Lambda, API Gateway, DynamoDB, S3 bucket, IAM, logs
 ```
 
-## API
+On the infrastructure side, no VPCs, one DynamoDB for conversation history, one S3 Bucket for the rulebooks' PDF and MD, one Lambda for the code, and the API GW with an IAM authorizer for private usage (no users intended).
 
-Interactive docs (OpenAPI) are at `/docs` when running locally.
+## How to use
 
-- `GET /health` → `{"status": "ok"}`
-- `POST /ask` with `{"question": str, "conversation_id": str (1–256 chars)}` →
-  `{"answer": str}`. Reusing a `conversation_id` continues that conversation
-  (see [Conversation memory](#conversation-memory)).
-
-## Local development
-
-The `/ask` endpoint calls Claude through the Anthropic API, and the agent's web
-search tool calls Tavily. Put both keys in a git-ignored `.env` file at the repo
-root, starting from the template (which also lists the optional settings below):
-
-```sh
-cp .env.example .env   # then fill in ANTHROPIC_API_KEY and TAVILY_API_KEY
-```
-
-```sh
-uv run fastapi dev app/local.py
-# http://127.0.0.1:8000/health
-# http://127.0.0.1:8000/docs
-```
-
-### Manuals library
-
-The agent's `list_manuals` / `get_manual` tools read rulebooks from the manuals
-S3 bucket. Without `MANUALS_BUCKET` they report an empty library and the agent
-falls back to web search. To use the deployed bucket locally (with `AWS_PROFILE`
-set to a profile that can read it):
-
-```sh
-echo "MANUALS_BUCKET=$(cd terraform && terraform output -raw manuals_bucket)" >> .env
-```
-
-Add a manual with `scripts/upload_manual.py` (see its `--help`), for example:
-
-```sh
-uv run scripts/upload_manual.py rules.pdf --game "Root"   # uses $MANUALS_BUCKET and $AWS_PROFILE
-```
-
-The agent picks up new or re-uploaded manuals within 5 minutes, with no redeploy.
-The bucket layout and `index.json` format are documented at the top of the script.
-
-### Conversation memory
-
-`/ask` takes a `conversation_id`; requests with the same `conversation_id`
-continue the same conversation (LangGraph checkpointer):
-
-```sh
-curl -s localhost:8000/ask -H 'content-type: application/json' \
-  -d '{"conversation_id": "t1", "question": "My name is Ana."}'
-curl -s localhost:8000/ask -H 'content-type: application/json' \
-  -d '{"conversation_id": "t1", "question": "What is my name?"}'
-```
-
-Each entry point supplies its own checkpointer:
-
-- **Local (`app/local.py`):** in-process memory, lost on restart or reload.
-- **Lambda (`app/lambda_handler.py`):** DynamoDB table, items expire after
-  `var.conversation_ttl_days` (default 30).
-- **Studio (`app/studio.py`):** none; the LangGraph dev server keeps its own threads.
-
-### LangGraph Studio
-
-To chat with the agent and inspect each step (model calls, tool calls, state)
-in [LangGraph Studio](https://docs.langchain.com/langsmith/studio):
-
-```sh
-uv run langgraph dev
-```
-
-This starts a local server on port 2024 (configured in `langgraph.json`, reading
-`.env`) and opens Studio at
-`https://smith.langchain.com/studio/?baseUrl=http://127.0.0.1:2024`. Safari
-blocks the connection to localhost; use Chrome, or run with `--tunnel`.
-
-Studio loads `app/studio.py`, which is the same agent without a checkpointer:
-the dev server keeps its own threads in `.langgraph_api/`. Code changes reload
-automatically.
-
-### Tracing (LangSmith)
-
-To record every agent run (model calls, tool calls, latency) in LangSmith, set
-`LANGSMITH_TRACING=true` and `LANGSMITH_API_KEY` (optionally `LANGSMITH_PROJECT`):
-
-- **Locally:** in `.env` (see `.env.example`).
-- **On Lambda:** the key through Terraform's sensitive `langsmith_api_key`
-  variable, and `LANGSMITH_TRACING` / `LANGSMITH_PROJECT` through its
-  `environment` variable (see `terraform/terraform.tfvars.example`).
-
-Tracing is off when these aren't set.
-
-## Deploy to AWS Lambda
-
-The app runs on Lambda via [Mangum](https://mangum.fastapiexpert.com/) (`app.lambda_handler.handler`)
-behind an API Gateway HTTP API. Infrastructure lives in `terraform/`.
-
-```sh
-# 1. Build the package (Linux wheels, arm64 by default; LAMBDA_ARCH=x86_64 to change)
-./scripts/build_lambda.sh
-
-# 2. Deploy to the ka-dev account in us-east-1 (see terraform/variables.tf)
-aws sso login --profile ka-dev
-cd terraform
-# required: the Anthropic and Tavily API keys, either in terraform.tfvars
-# (git-ignored; start from terraform.tfvars.example, which also lists the
-# optional overrides) or in the environment:
-export TF_VAR_anthropic_api_key=sk-ant-...
-export TF_VAR_tavily_api_key=tvly-...
-terraform init
-terraform apply
-
-# 3. Test (requests must be signed with your AWS credentials; plain curl gets 403)
-eval "$(aws configure export-credentials --profile ka-dev --format env)"
-#    (the signing region must match var.aws_region)
-curl --aws-sigv4 "aws:amz:us-east-1:execute-api" \
-  --user "$AWS_ACCESS_KEY_ID:$AWS_SECRET_ACCESS_KEY" \
-  -H "x-amz-security-token: $AWS_SESSION_TOKEN" \
-  "$(terraform output -raw api_url)health"
-```
-
-The API uses IAM authorization: only IAM identities in the account with
-`execute-api:Invoke` permission can call it.
-
-Re-run step 1 before `terraform apply` whenever the code or dependencies change.
+See [docs/how-to-use.md](docs/how-to-use.md) to connect the manuals library, use
+LangGraph Studio and LangSmith, and deploy to AWS.
