@@ -1,11 +1,9 @@
 # Board Game Knowledge Agent
 
-An AI agent designed to assist you during long board game sessions, answering rule-related questions and clarifying
-those complex situations where a bunch of rules interacts and the lack of knowledge (and some greed) makes it
-impossible for the table to come to an agreement.
+An AI agent designed to assit your board game sessions. Perfect for those tables where nobody actually read the rulebook, but somehow everyone's interpretation happens to favor themselves.
 
 Rules documentation is straight from the official rulebook, but in case you're looking for strategy tips,
-tier lists recommendation, or simply rules that aren't clear in the rulebook, the agent fills those gaps
+tier lists recommendation, or anything not covered by the manuals, the agent fills those gaps
 from web searches instead.
 
 ## How it works
@@ -27,24 +25,15 @@ from web searches instead.
 
 ![Turn 2: Asking for a suggestion](docs/media/turn2.gif)
 
-## Tech stack
-
-| Area           | Tools                                                                              |
-| -------------- | ---------------------------------------------------------------------------------- |
-| AI             | Claude Haiku 5.5, LangChain `create_agent`, LangGraph checkpointers, Tavily search |
-| API            | Python, FastAPI                                                                    |
-| Infrastructure | AWS, Terraform                                                                     |
-| Tooling        | uv, LangGraph Studio, LangSmith, PyMuPDF (`pymupdf4llm`), Claude Code              |
-
 ## Agent architecture
 
-Inspired by [Chip Huyen's](https://huyenchip.com/books/) book _AI Engineering_, I built the agent following the layer order she gives in chapter 10. The diagram below shows the final design - although most of the legwork is done by LangChain.
+Inspired by [Chip Huyen's](https://huyenchip.com/books/) book _AI Engineering_, I built the agent following the layer order she gives in chapter 10.
 
 ![Agent architecture](docs/media/agent-architecture.png)
 
 > **Q: Where's the prompt caching?**
 >
-> **A:** _It's handled on Anthropic's server side to avoid re-processing prompts that share the same start (system_prompt, user query, data tool usage, etc.) to save costs and reduce latency_.
+> **A:** _It's handled on Anthropic's server side to avoid re-processing prompts that share the same start (system_prompt, user query, tool usage data, etc.) to save costs and reduce latency_.
 
 > **Q: And the rulebooks' cache?**
 >
@@ -52,12 +41,11 @@ Inspired by [Chip Huyen's](https://huyenchip.com/books/) book _AI Engineering_, 
 
 > **Q: Why not a vector DB for the rulebooks?**
 >
-> **A:** _Most of the rulebooks are relatively small (10-60 pages), which fit easily in Haiku's context; also, the right document is always known in advance and the questions need the whole rulebook, so loading the full Markdown is more accurate and simpler. (The truth is that AWS hasn't approved Bedrock's model access for my account yet :c)_
+> **A:** _Most of the rulebooks are relatively small (10-60 pages), which fit easily in Haiku's context; also, the right document is always known in advance and the questions need the whole rulebook, so loading the full Markdown is more accurate and simpler. Also, the fact that AWS hasn't approved my Bedrock model access yet might have influenced just a bit_
 
 ## Project layout
 
-The project is meant mainly to experiment and learn AI engineering concepts, so both the structure and infrastructure were kept as simple as possible.
-One agent file for everything related to AI, three entry points, each having to provide their memory storage (no factory), and one routes file for the HTTP API handling.
+The project is meant mainly to experiment and learn AI engineering concepts, so both the structure and infrastructure were kept as simple as possible: One agent file for everything related to AI, three entry points, each having to provide their memory storage (no factory), and one routes file for the HTTP API handling.
 
 ```
 app/
@@ -73,6 +61,15 @@ terraform/           Lambda, API Gateway, DynamoDB, S3 bucket, IAM, logs
 ```
 
 On the infrastructure side, no VPCs, one DynamoDB for conversation history, one S3 Bucket for the rulebooks' PDF and MD, one Lambda for the code, and the API GW with an IAM authorizer for private usage (no users intended).
+
+## Tech stack
+
+| Area           | Tools                                                                              |
+| -------------- | ---------------------------------------------------------------------------------- |
+| AI             | Claude Haiku 5.5, LangChain `create_agent`, LangGraph checkpointers, Tavily search |
+| API            | Python, FastAPI                                                                    |
+| Infrastructure | AWS, Terraform                                                                     |
+| Tooling        | uv, LangGraph Studio, LangSmith, PyMuPDF (`pymupdf4llm`), Claude Code              |
 
 ## How to use
 

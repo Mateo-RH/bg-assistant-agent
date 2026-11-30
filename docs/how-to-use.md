@@ -1,8 +1,5 @@
 # Development and deployment
 
-How to run the agent locally, inspect it in LangGraph Studio, trace it with LangSmith
-and deploy it to AWS. For an overview of the project, see the [README](../README.md).
-
 ## API
 
 Interactive docs (OpenAPI) are at `/docs` when running locally.
